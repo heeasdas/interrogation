@@ -40,7 +40,7 @@ clip-path:polygon(0 8%,7% 0,18% 6%,31% 1%,46% 7%,60% 0,74% 6%,88% 1%,100% 6%,100
 .acts button{flex:1 1 auto;border:1.5px solid;background:#000a;border-radius:3px;padding:7px 8px;font:inherit;font-size:13px;cursor:pointer}
 .acts button.sel{background:currentColor}
 .acts button.sel span{color:#000;font-weight:900}
-.acts button.del{flex:0 0 auto;color:var(--dim);border-color:#3b4846}
+.acts button.del{flex:0 0 auto;color:var(--red);border-color:var(--red2)}
 .msg{color:var(--dim);font-size:13px;text-align:center;margin:14px 0}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);padding:14px 26px;border:2px solid;font-size:20px;font-weight:900;background:#040706f2;display:none;z-index:20;white-space:nowrap;font-family:var(--serif);box-shadow:0 0 24px currentColor}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:10;padding-bottom:env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,#040706cc,#040706);border-top:2px solid var(--red2);transition:transform .25s}
@@ -89,7 +89,7 @@ input:focus{outline:none;border-color:var(--teal)}
       </div>
     </div>
     <div class="adm hide" id="adm">관리자 모드입니다. 목록에서 각 질문 아래 버튼으로 <b>답변</b>하세요. 대기 중: <b id="wait">0</b>
-      <button class="go" id="logout" style="margin-left:8px;min-height:30px;padding:0 12px">로그아웃</button></div>
+      <button class="go" id="logout" style="margin-left:8px;min-height:30px;padding:0 12px">로그아웃</button> <button class="go" id="resetAll" style="margin-left:4px;min-height:30px;padding:0 12px;background:#5a0b17">전체 초기화</button></div>
   </div>
 </div>
 
@@ -148,7 +148,7 @@ function render(){
         x.onclick=()=>set(ref(db,"answers/"+q.id),{code:k,ts:Date.now()}).catch(()=>alert("저장 실패: 권한을 확인하세요"));
         acts.append(x);
       });
-      const d=document.createElement("button");d.className="del";d.textContent="삭제";
+      const d=document.createElement("button");d.className="del";d.textContent="이 질문 삭제";
       d.onclick=()=>{if(confirm("이 질문을 삭제할까요?")){remove(ref(db,"answers/"+q.id)).finally(()=>remove(ref(db,"questions/"+q.id)));}};
       acts.append(d);row.append(acts);
     }
@@ -182,6 +182,14 @@ $("loginBtn").onclick=async()=>{
   catch(e){alert("로그인 실패: 이메일/비밀번호를 확인하세요.");}
 };
 $("logout").onclick=()=>signOut(auth);
+$("resetAll").onclick=async()=>{
+  if(!qs.length){alert("지울 질문이 없습니다.");return;}
+  if(!confirm("모든 질문과 답변을 삭제합니다. 되돌릴 수 없어요. 계속할까요?"))return;
+  try{
+    await remove(ref(db,"answers"));
+    await Promise.all(qs.map(q=>remove(ref(db,"questions/"+q.id))));
+  }catch(e){alert("초기화 실패: 관리자 로그인 상태와 규칙을 확인하세요.");}
+};
 onAuthStateChanged(auth,u=>{admin=!!u;setView(view);});
 
 const timer=setTimeout(()=>{ready=true;render();},10000);
